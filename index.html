@@ -36,10 +36,216 @@ input[type=date]::-webkit-date-and-time-value {
 }
 .settings-card .notice { margin: 16px 0; }
 .settings-reset { margin: 12px 0 0; }
+.daily-rating {
+  min-inline-size: 0;
+  border: 0;
+  margin: 16px 0;
+  padding: 0;
+}
+.daily-rating legend {
+  padding: 0;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+.daily-rating legend .score { margin-inline-start: 8px; }
+.rating-choices {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+@media (min-width: 375px) {
+  .rating-choices { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (min-width: 610px) {
+  .rating-choices { grid-template-columns: repeat(11, minmax(0, 1fr)); }
+}
+.rating-choice { position: relative; margin: 0; cursor: pointer; }
+.rating-choice input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rating-choice span {
+  display: grid;
+  place-content: center;
+  min-height: 46px;
+  border: 1px solid #e5d7c2;
+  border-radius: 9px;
+  background: #fffaf1;
+  color: #484c35;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.rating-choice b { display: block; font-size: 19px; }
+.rating-choice input:checked + span {
+  color: #fffaf1;
+  background: #484c35;
+  border-color: #484c35;
+  font-weight: 700;
+}
+.rating-choice input:focus-visible + span { outline: 2px solid #7d7544; outline-offset: 2px; }
+.daily-moment { margin: 16px 0; }
+.daily-moment textarea { display: block; }
+.moment-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.moment-actions button:disabled { opacity: .55; }
+.moment-photo { max-width: 100%; max-height: 240px; margin-top: 8px; border-radius: 10px; }
 </style></head><body><main><header><div class="row"><small>30 天生活探索實驗</small><span class="tag" id="day"></span></div><h1>方向練習</h1><p class="muted">不急著找到答案，先觀察自己。</p></header><p id="update-status" class="notice" role="status" hidden></p><div id="view"></div></main><nav id="nav"></nav><script>
-const APP_VERSION = "1.1.0";
-const W=[['恢復感受力','不追求生產力，觀察仍有興趣的事。',['安排一次沒有學習目的的戶外活動','做一件單純為了開心而做的事','記錄最有精神與最疲憊的時刻']],['測試創作動力','驗證是否享受創作的實際過程。',['挑選一次旅行素材','兩次各30分鐘整理與剪輯','完成30～60秒影片，不強制公開']],['測試產品創造動力','觀察是否喜歡用技術解決問題。',['選擇查核機器人或小型網頁功能','使用AI完成最小可運作版本','自己試用或找一位朋友試用']],['整理真實回饋','根據實際體驗而非職業名稱做判斷。',['比較創作與開發時的精神狀態','找出最想主動繼續的事情','選一個方向再投入兩週']]];const Q=['開始前有多期待？','過程中有多投入？','完成後有多少滿足感？','遇到困難有多想解決？','隔天有多想主動繼續？'];const C=['休息與生活','攝影與影片','產品與AI開發','工程工作與學習','旅行與戶外','其他'];const key='direction-practice-v1';const today=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};const fresh=()=>({start:today(),tasks:{},daily:[],activities:[]});let state;try{state=JSON.parse(localStorage.getItem(key))||fresh()}catch{state=fresh()}let tab=0;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function save(){try{localStorage.setItem(key,JSON.stringify(state));return true}catch{alert('儲存失敗，請先匯出備份。');return false}}function day(){return Math.max(1,Math.round((Date.parse(today())-Date.parse(state.start))/86400000)+1)}function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}function fmt(x){return x===null?'—':x.toFixed(1)}function slider(id,label,v=5){return `<label for="${id}" class="row"><span>${label}</span><span class="score" id="${id}v">${v}/10</span></label><input id="${id}" type="range" min="0" max="10" value="${v}" oninput="document.getElementById('${id}v').textContent=this.value+'/10'">`}function render(){ $('day').textContent=`第 ${day()} 天`; $('nav').innerHTML=['探索','每日紀錄','活動評分','分析','設定'].map((n,i)=>`<button class="${tab===i?'active':''}" onclick="tab=${i};render();window.scrollTo(0,0)">${n}</button>`).join('');let v=$('view');if(tab===0){let n=Object.values(state.tasks).filter(Boolean).length;v.innerHTML=`<section class="card"><div class="row"><h2>探索進度</h2><span class="score">${n}/12</span></div><div class="bar"><i style="width:${n/12*100}%"></i></div><p class="muted">每週約 2～3 小時，不必補做錯過的進度。</p></section>`+W.map((w,i)=>`<section class="card"><h2>第 ${i+1} 週｜${w[0]}</h2><p class="muted">${w[1]}</p>${w[2].map((t,j)=>`<label class="task"><input type="checkbox" ${state.tasks[i+'-'+j]?'checked':''} onchange="state.tasks['${i}-${j}']=this.checked;save();render()">${t}</label>`).join('')}</section>`).join('')+'<p class="muted">第 29～30 天：回顧整體紀錄，決定下一個小實驗。</p>'}else if(tab===1){let old=state.daily.find(x=>x.date===today());v.innerHTML=`<section class="card"><h2>今日感受</h2><label>日期</label><input id="date" type="date" value="${today()}" onchange="loadDaily(this.value)">${slider('energy','精神能量',old?.energy??5)}${slider('mood','心情',old?.mood??5)}${slider('interest','對生活的期待',old?.interest??5)}<label>最有精神的時刻</label><textarea id="high">${esc(old?.high)}</textarea><label>最疲憊的時刻</label><textarea id="low">${esc(old?.low)}</textarea><label>今天想做什麼？有什麼阻力？</label><textarea id="note">${esc(old?.note)}</textarea><button onclick="saveDaily()">儲存每日紀錄</button></section><section class="card"><h2>歷史紀錄</h2>${state.daily.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="entry"><div class="row"><strong>${esc(x.date)}</strong><button class="secondary" onclick="loadDaily('${x.date}')">編輯</button></div><small>能量 ${x.energy} · 心情 ${x.mood} · 期待 ${x.interest}</small><p>${esc(x.note)}</p></div>`).join('')||'<p class="muted">尚無紀錄</p>'}</section>`}else if(tab===2){v.innerHTML=`<section class="card"><h2>活動體驗</h2><label>日期</label><input id="adate" type="date" value="${today()}"><label>活動名稱</label><input id="aname" placeholder="例如：剪輯北海道旅行影片"><label>活動類型</label><select id="cat">${C.map(c=>`<option>${c}</option>`).join('')}</select>${Q.map((q,i)=>slider('s'+i,q)).join('')}<label>過程感受、困難與想法</label><textarea id="anote"></textarea><button onclick="saveActivity()">儲存活動評分</button></section><section class="card"><h2>活動歷史</h2>${state.activities.slice().reverse().map(x=>`<div class="entry"><div class="row"><strong>${esc(x.name)}</strong><span class="score">${fmt(avg(x.scores))}/10</span></div><small>${esc(x.date)} · ${esc(x.cat)} · 五項評分 ${x.scores.join(' / ')}</small><p>${esc(x.note)}</p><button class="danger" onclick="removeActivity('${x.id}')">刪除</button></div>`).join('')||'<p class="muted">尚無活動</p>'}</section>`}else if(tab===3){v.innerHTML=analysisHTML()}else{v.innerHTML=`<section class="card settings-card"><h2>設定與備份</h2><div class="settings-date"><label for="start">實驗開始日期</label><input type="date" id="start" value="${esc(state.start)}"><button onclick="if($('start').value){state.start=$('start').value;if(save())render()}">更新日期</button></div><p class="notice">資料只存在這個瀏覽器或主畫面的本機儲存空間，不會上傳。清除網站資料或移除 App 可能造成遺失，建議定期匯出。</p><div class="settings-actions"><button onclick="exportData()">匯出 JSON 備份</button><button class="secondary" onclick="$('file').click()">匯入備份</button><input class="hidden" id="file" type="file" accept=".json,application/json" onchange="importData(this)"></div><p class="settings-reset"><button class="danger" onclick="if(confirm('確定清除所有紀錄？此操作無法復原。')){state=fresh();save();render()}">清除全部紀錄</button></p></section><section class="card"><h2>加入 iPhone 主畫面</h2><p>使用 Safari 開啟 HTTPS 網址，點選分享 → 加入主畫面 → 加入。第一次連線載入完成後，可離線使用。</p></section><section class="card"><h2>關於方向練習</h2><p class="muted">目前版本 ${APP_VERSION}</p></section>`}rememberSavedFields()}function loadDaily(date){let x=state.daily.find(x=>x.date===date);$('date').value=date;for(let k of ['energy','mood','interest']){$(k).value=x?.[k]??5;$(k+'v').textContent=$(k).value+'/10'}for(let k of ['high','low','note'])$(k).value=x?.[k]??'';rememberSavedFields();window.scrollTo(0,0)}function saveDaily(){let date=$('date').value;if(!date)return alert('請選日期');let x={date};for(let k of ['energy','mood','interest'])x[k]=Number($(k).value);for(let k of ['high','low','note'])x[k]=$(k).value;state.daily=state.daily.filter(a=>a.date!==date).concat(x);if(save()){render();alert('已儲存')}}function saveActivity(){let name=$('aname').value.trim(),date=$('adate').value;if(!name||!date)return alert('請填活動名稱和日期');state.activities.push({id:Date.now().toString(),name,date,cat:$('cat').value,scores:Q.map((_,i)=>Number($('s'+i).value)),note:$('anote').value});if(save()){render();alert('已儲存')}}function removeActivity(id){if(confirm('刪除這筆活動？')){state.activities=state.activities.filter(x=>x.id!==id);save();render()}}
-function analysisHTML(){let daily=state.daily.filter(x=>x.date>=state.start&&x.date<=today()).sort((a,b)=>a.date.localeCompare(b.date)), acts=state.activities.filter(x=>x.date>=state.start&&x.date<=today());let groups=C.map(cat=>{let a=acts.filter(x=>x.cat===cat);return {cat,n:a.length,mean:avg(a.map(x=>avg(x.scores))),persist:avg(a.map(x=>(x.scores[3]+x.scores[4])/2))}}).filter(x=>x.n).sort((a,b)=>b.persist-a.persist);let en=avg(daily.map(x=>x.energy)),interest=avg(daily.map(x=>x.interest)),mood=avg(daily.map(x=>x.mood));let trend=daily.length?`<svg viewBox="0 0 320 140" width="100%" role="img" aria-label="精神、心情與期待趨勢">${[0,5,10].map(n=>`<path d="M25 ${115-n*10} H310" stroke="#e5d7c2"/><text x="3" y="${119-n*10}" font-size="10" fill="#6e5948">${n}</text>`).join('')}${['energy','mood','interest'].map((k,j)=>{let col=['#484c35','#a36b37','#704734'][j];let pts=daily.map((x,i)=>[25+(daily.length===1?0:i/(daily.length-1)*285),115-x[k]*10]);return `<polyline fill="none" stroke="${col}" stroke-width="2" ${j === 0 ? '' : j === 1 ? 'stroke-dasharray="6 3"' : 'stroke-dasharray="2 3"'} points="${pts.map(p=>p.join(',')).join(' ')}"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${col}"/>`).join('')}`}).join('')}</svg><small>軍綠實線：精神　焦糖長虛線：心情　可可短虛線：期待（依紀錄日期排序）</small>`:'<p class="muted">開始每日紀錄後顯示趨勢。</p>';let top=groups.find(g=>g.n>=2);let advice=[];if(daily.length<7)advice.push('每日紀錄未滿七筆，先累積資料，不急著判斷。');if(acts.length<3)advice.push('活動紀錄不足三筆，先做小實驗。');if(en!==null&&en<4)advice.push('平均能量偏低：先降低任務量、照顧睡眠與休息。');if(interest!==null&&interest<4&&daily.length>=7)advice.push('生活期待偏低：觀察是否連原本喜歡的活動也失去吸引力；若持續兩週以上或影響生活，考慮尋求專業評估。');if(top)advice.push(`${top.cat} 的持續動力相對較高（${top.n} 筆），可作為下一個兩週實驗的候選方向。`);else advice.push('每種活動至少做兩次，再比較持續動力。');return `<section class="card"><h2>${day()>=30?'30 天回顧':'階段性分析'}</h2><p class="muted">從開始日期至今天 · ${daily.length} 日紀錄 · ${acts.length} 次活動</p><div class="row">${[['精神',en],['心情',mood],['期待',interest]].map(([k,v])=>`<div><small>${k}</small><div class="big">${fmt(v)}</div></div>`).join('')}</div>${trend}</section><section class="card"><h2>不同活動的動力比較</h2><p class="muted">持續動力＝解決困難與隔天想繼續兩項平均。</p>${groups.map(g=>`<div class="entry"><div class="row"><strong>${g.cat}</strong><small>${g.n} 次</small></div><small>整體 ${fmt(g.mean)} / 10</small><div class="bar"><i style="width:${g.mean*10}%"></i></div><small>持續動力 ${fmt(g.persist)} / 10</small><div class="bar"><i style="width:${g.persist*10}%"></i></div></div>`).join('')||'<p class="muted">尚無活動評分</p>'}</section><section class="card"><h2>下一步建議</h2>${advice.map(a=>`<p>• ${esc(a)}</p>`).join('')}<p class="notice">本頁以簡單規則整理自評資料，不是心理量表、診斷或 AI 分析。分數門檻只是觀察提示。</p><button onclick="report()">匯出完整分析紀錄（文字）</button></section>`}function download(name,content,type){let url=URL.createObjectURL(new Blob([content],{type}));let a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}function exportData(){download('方向練習-'+today()+'.json',JSON.stringify(state,null,2),'application/json')}function report(){let txt='請分析我的職涯探索實驗，區分觀察與推測，找出能量、期待、活動動力、阻力的關聯，提出下一個兩週實驗。\n'+JSON.stringify(state,null,2);download('探索分析-'+today()+'.txt',txt,'text/plain;charset=utf-8')}function importData(input){let f=input.files[0];if(!f)return;f.text().then(t=>{let x=JSON.parse(t);let date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v));let num=v=>Number.isInteger(v)&&v>=0&&v<=10;let str=v=>typeof v==='string';if(!date(x.start)||!x.tasks||typeof x.tasks!=='object'||!Array.isArray(x.daily)||!Array.isArray(x.activities)||!x.daily.every(d=>date(d.date)&&['energy','mood','interest'].every(k=>num(d[k]))&&['high','low','note'].every(k=>str(d[k])))||!x.activities.every(a=>date(a.date)&&str(a.name)&&/^\d+$/.test(a.id)&&C.includes(a.cat)&&str(a.note)&&Array.isArray(a.scores)&&a.scores.length===5&&a.scores.every(num)))throw Error();if(confirm('匯入將取代現有紀錄，確定繼續？')){state=x;save();render()}}).catch(()=>alert('無法讀取此備份，請確認格式。')).finally(()=>{
+const APP_VERSION = "1.2.0";
+const W=[['恢復感受力','不追求生產力，觀察仍有興趣的事。',['安排一次沒有學習目的的戶外活動','做一件單純為了開心而做的事','記錄最有精神與最疲憊的時刻']],['測試創作動力','驗證是否享受創作的實際過程。',['挑選一次旅行素材','兩次各30分鐘整理與剪輯','完成30～60秒影片，不強制公開']],['測試產品創造動力','觀察是否喜歡用技術解決問題。',['選擇查核機器人或小型網頁功能','使用AI完成最小可運作版本','自己試用或找一位朋友試用']],['整理真實回饋','根據實際體驗而非職業名稱做判斷。',['比較創作與開發時的精神狀態','找出最想主動繼續的事情','選一個方向再投入兩週']]];const Q=['開始前有多期待？','過程中有多投入？','完成後有多少滿足感？','遇到困難有多想解決？','隔天有多想主動繼續？'];const C=['休息與生活','攝影與影片','產品與AI開發','工程工作與學習','旅行與戶外','其他'];const key='direction-practice-v1';const today=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};const fresh=()=>({start:today(),tasks:{},daily:[],activities:[]});let state;try{state=JSON.parse(localStorage.getItem(key))||fresh()}catch{state=fresh()}let tab=0;const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function save(next=state){try{localStorage.setItem(key,JSON.stringify(next));return true}catch{alert('儲存失敗，請先匯出備份。');return false}}function day(){return Math.max(1,Math.round((Date.parse(today())-Date.parse(state.start))/86400000)+1)}function avg(a){return a.length?a.reduce((x,y)=>x+y,0)/a.length:null}function fmt(x){return x===null?'—':x.toFixed(1)}function slider(id,label,v=5){return `<label for="${id}" class="row"><span>${label}</span><span class="score" id="${id}v">${v}/10</span></label><input id="${id}" type="range" min="0" max="10" value="${v}" oninput="document.getElementById('${id}v').textContent=this.value+'/10'">`}function render(){ $('day').textContent=`第 ${day()} 天`; $('nav').innerHTML=['探索','每日紀錄','活動評分','分析','設定'].map((n,i)=>`<button class="${tab===i?'active':''}" onclick="tab=${i};render();window.scrollTo(0,0)">${n}</button>`).join('');let v=$('view');if(tab===0){let n=Object.values(state.tasks).filter(Boolean).length;v.innerHTML=`<section class="card"><div class="row"><h2>探索進度</h2><span class="score">${n}/12</span></div><div class="bar"><i style="width:${n/12*100}%"></i></div><p class="muted">每週約 2～3 小時，不必補做錯過的進度。</p></section>`+W.map((w,i)=>`<section class="card"><h2>第 ${i+1} 週｜${w[0]}</h2><p class="muted">${w[1]}</p>${w[2].map((t,j)=>`<label class="task"><input type="checkbox" ${state.tasks[i+'-'+j]?'checked':''} onchange="state.tasks['${i}-${j}']=this.checked;save();render()">${t}</label>`).join('')}</section>`).join('')+'<p class="muted">第 29～30 天：回顧整體紀錄，決定下一個小實驗。</p>'}else if(tab===1){let old=state.daily.find(x=>x.date===today());v.innerHTML=`<section class="card"><h2>今日感受</h2><label>日期</label><input id="date" type="date" value="${today()}" onchange="loadDaily(this.value)">${DAILY_SCALES.map(([id,label,icon])=>dailyScale(id,label,icon,old?.[id])).join('')}${DAILY_MOMENTS.map(([id,label])=>dailyMoment(id,label,old)).join('')}<label>今天想做什麼？有什麼阻力？</label><textarea id="note">${esc(old?.note)}</textarea><button onclick="saveDaily()">儲存每日紀錄</button></section><section class="card"><h2>歷史紀錄</h2>${state.daily.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<div class="entry"><div class="row"><strong>${esc(x.date)}</strong><button class="secondary" onclick="loadDaily('${x.date}')">編輯</button></div><small>能量 ${x.energy} · 心情 ${x.mood} · 期待 ${x.interest}</small><p>${esc(x.note)}</p></div>`).join('')||'<p class="muted">尚無紀錄</p>'}</section>`}else if(tab===2){v.innerHTML=`<section class="card"><h2>活動體驗</h2><label>日期</label><input id="adate" type="date" value="${today()}"><label>活動名稱</label><input id="aname" placeholder="例如：剪輯北海道旅行影片"><label>活動類型</label><select id="cat">${C.map(c=>`<option>${c}</option>`).join('')}</select>${Q.map((q,i)=>slider('s'+i,q)).join('')}<label>過程感受、困難與想法</label><textarea id="anote"></textarea><button onclick="saveActivity()">儲存活動評分</button></section><section class="card"><h2>活動歷史</h2>${state.activities.slice().reverse().map(x=>`<div class="entry"><div class="row"><strong>${esc(x.name)}</strong><span class="score">${fmt(avg(x.scores))}/10</span></div><small>${esc(x.date)} · ${esc(x.cat)} · 五項評分 ${x.scores.join(' / ')}</small><p>${esc(x.note)}</p><button class="danger" onclick="removeActivity('${x.id}')">刪除</button></div>`).join('')||'<p class="muted">尚無活動</p>'}</section>`}else if(tab===3){v.innerHTML=analysisHTML()}else{v.innerHTML=`<section class="card settings-card"><h2>設定與備份</h2><div class="settings-date"><label for="start">實驗開始日期</label><input type="date" id="start" value="${esc(state.start)}"><button onclick="if($('start').value){state.start=$('start').value;if(save())render()}">更新日期</button></div><p class="notice">資料只存在這個瀏覽器或主畫面的本機儲存空間，不會上傳。清除網站資料或移除 App 可能造成遺失，建議定期匯出。</p><div class="settings-actions"><button onclick="exportData()">匯出 JSON 備份</button><button class="secondary" onclick="$('file').click()">匯入備份</button><input class="hidden" id="file" type="file" accept=".json,application/json" onchange="importData(this)"></div><p class="settings-reset"><button class="danger" onclick="if(confirm('確定清除所有紀錄？此操作無法復原。')){state=fresh();save();render()}">清除全部紀錄</button></p></section><section class="card"><h2>加入 iPhone 主畫面</h2><p>使用 Safari 開啟 HTTPS 網址，點選分享 → 加入主畫面 → 加入。第一次連線載入完成後，可離線使用。</p></section><section class="card"><h2>關於方向練習</h2><p class="muted">目前版本 ${APP_VERSION}</p></section>`}rememberSavedFields()}
+const DAILY_SCALES = [
+  ['energy', '精神能量', '⚡'],
+  ['mood', '心情', '☻'],
+  ['interest', '對生活的期待', '✦'],
+];
+const DAILY_MOMENTS = [['high', '最有精神的時刻'], ['low', '最疲憊的時刻']];
+const PHOTO_LIMIT = 32000;
+const pendingPhotos = new Set();
+let dailyEditRevision = 0;
+
+function dailyScale(id, label, icon, value = 5) {
+  const choices = Array.from({length: 11}, (_, score) =>
+    `<label class="rating-choice"><input type="radio" name="${id}" value="${score}" aria-label="${score} 分" ${score === value ? 'checked' : ''}><span aria-hidden="true"><b>${icon}</b>${score}</span></label>`
+  ).join('');
+  return `<fieldset class="daily-rating"><legend>${label} <span class="score" id="${id}v">${value}/10</span></legend><div class="rating-choices" onchange="refreshDailyScore('${id}')">${choices}</div></fieldset>`;
+}
+
+function refreshDailyScore(id) {
+  $(id + 'v').textContent = $('view').querySelector(`input[name="${id}"]:checked`).value + '/10';
+}
+
+function isDailyPhoto(value) {
+  return typeof value === 'string' && value.length <= PHOTO_LIMIT &&
+    /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+}
+
+function dailyMoment(id, label, entry) {
+  const photo = entry?.[id + 'Photo'];
+  const hasPhoto = isDailyPhoto(photo);
+  return `<div class="daily-moment">
+    <label for="${id}">${label}</label>
+    <textarea id="${id}">${esc(entry?.[id])}</textarea>
+    <div class="moment-actions">
+      <button type="button" class="secondary" id="${id}Camera" aria-label="${label}拍照" onclick="openDailyCamera('${id}')">📷 拍照</button>
+      <button type="button" class="secondary" id="${id}Remove" aria-label="移除${label}的照片" ${hasPhoto ? '' : 'hidden'} onclick="setDailyPhoto('${id}', '');applyReadyUpdate()">移除照片</button>
+      <input hidden type="file" accept="image/*" capture="environment" id="${id}Picker" onchange="captureDailyPhoto('${id}', this)" oncancel="closeDailyCamera(this);applyReadyUpdate()">
+    </div>
+    <img class="moment-photo" id="${id}Photo" alt="${label}的照片" ${hasPhoto ? `src="${photo}"` : 'hidden'}>
+  </div>`;
+}
+
+function setDailyPhoto(id, data) {
+  const preview = $(id + 'Photo');
+  if (data) preview.src = data;
+  else preview.removeAttribute('src');
+  preview.hidden = !data;
+  $(id + 'Remove').hidden = !data;
+}
+
+async function compactDailyPhoto(file) {
+  const source = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    await new Promise((resolve, reject) => {
+      image.onload = resolve;
+      image.onerror = reject;
+      image.src = source;
+    });
+    const canvas = document.createElement('canvas');
+    for (const edge of [720, 540, 400, 288, 192]) {
+      const scale = Math.min(1, edge / Math.max(image.naturalWidth, image.naturalHeight));
+      canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+      const context = canvas.getContext('2d', {alpha: false});
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL('image/jpeg', 0.65);
+      if (isDailyPhoto(data)) return data;
+    }
+    throw new Error('無法壓縮照片');
+  } finally {
+    URL.revokeObjectURL(source);
+  }
+}
+
+function openDailyCamera(id) {
+  const input = $(id + 'Picker');
+  input.dataset.open = 'true';
+  input.click();
+}
+
+function closeDailyCamera(input) {
+  delete input.dataset.open;
+}
+
+function dailyPhotoPending() {
+  return !!$('view').querySelector('input[data-open="true"]') ||
+    Array.from(pendingPhotos).some(input => input.isConnected);
+}
+
+async function captureDailyPhoto(id, input) {
+  const file = input.files[0];
+  input.value = '';
+  closeDailyCamera(input);
+  if (!file) {
+    applyReadyUpdate();
+    return;
+  }
+
+  const revision = dailyEditRevision;
+  const camera = $(id + 'Camera');
+  camera.disabled = true;
+  pendingPhotos.add(input);
+  try {
+    const data = await compactDailyPhoto(file);
+    if (input.isConnected && revision === dailyEditRevision) setDailyPhoto(id, data);
+  } catch (error) {
+    if (input.isConnected && revision === dailyEditRevision) alert('無法讀取這張照片，請重新拍攝。');
+  } finally {
+    camera.disabled = false;
+    pendingPhotos.delete(input);
+    applyReadyUpdate();
+  }
+}
+
+function loadDaily(date) {
+  dailyEditRevision++;
+  const entry = state.daily.find(record => record.date === date);
+  $('date').value = date;
+  for (const [id] of DAILY_SCALES) {
+    const value = entry?.[id] ?? 5;
+    $('view').querySelector(`input[name="${id}"][value="${value}"]`).checked = true;
+    refreshDailyScore(id);
+  }
+  for (const [id] of DAILY_MOMENTS) {
+    $(id).value = entry?.[id] ?? '';
+    const photo = entry?.[id + 'Photo'];
+    setDailyPhoto(id, isDailyPhoto(photo) ? photo : '');
+  }
+  $('note').value = entry?.note ?? '';
+  rememberSavedFields();
+  window.scrollTo(0, 0);
+}
+
+function saveDaily() {
+  const date = $('date').value;
+  if (!date) return alert('請選日期');
+  if (dailyPhotoPending()) return alert('照片處理中，請稍候再儲存。');
+
+  const entry = {date, note: $('note').value};
+  for (const [id] of DAILY_SCALES) {
+    entry[id] = Number($('view').querySelector(`input[name="${id}"]:checked`).value);
+  }
+  for (const [id] of DAILY_MOMENTS) {
+    entry[id] = $(id).value;
+    const photo = $(id + 'Photo').getAttribute('src');
+    if (photo) entry[id + 'Photo'] = photo;
+  }
+  const next = {...state, daily: state.daily.filter(record => record.date !== date).concat(entry)};
+  if (save(next)) {
+    state = next;
+    render();
+    loadDaily(date);
+    alert('已儲存');
+  }
+}
+function saveActivity(){let name=$('aname').value.trim(),date=$('adate').value;if(!name||!date)return alert('請填活動名稱和日期');state.activities.push({id:Date.now().toString(),name,date,cat:$('cat').value,scores:Q.map((_,i)=>Number($('s'+i).value)),note:$('anote').value});if(save()){render();alert('已儲存')}}function removeActivity(id){if(confirm('刪除這筆活動？')){state.activities=state.activities.filter(x=>x.id!==id);save();render()}}
+function analysisHTML(){let daily=state.daily.filter(x=>x.date>=state.start&&x.date<=today()).sort((a,b)=>a.date.localeCompare(b.date)), acts=state.activities.filter(x=>x.date>=state.start&&x.date<=today());let groups=C.map(cat=>{let a=acts.filter(x=>x.cat===cat);return {cat,n:a.length,mean:avg(a.map(x=>avg(x.scores))),persist:avg(a.map(x=>(x.scores[3]+x.scores[4])/2))}}).filter(x=>x.n).sort((a,b)=>b.persist-a.persist);let en=avg(daily.map(x=>x.energy)),interest=avg(daily.map(x=>x.interest)),mood=avg(daily.map(x=>x.mood));let trend=daily.length?`<svg viewBox="0 0 320 140" width="100%" role="img" aria-label="精神、心情與期待趨勢">${[0,5,10].map(n=>`<path d="M25 ${115-n*10} H310" stroke="#e5d7c2"/><text x="3" y="${119-n*10}" font-size="10" fill="#6e5948">${n}</text>`).join('')}${['energy','mood','interest'].map((k,j)=>{let col=['#484c35','#a36b37','#704734'][j];let pts=daily.map((x,i)=>[25+(daily.length===1?0:i/(daily.length-1)*285),115-x[k]*10]);return `<polyline fill="none" stroke="${col}" stroke-width="2" ${j === 0 ? '' : j === 1 ? 'stroke-dasharray="6 3"' : 'stroke-dasharray="2 3"'} points="${pts.map(p=>p.join(',')).join(' ')}"/>${pts.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="3" fill="${col}"/>`).join('')}`}).join('')}</svg><small>軍綠實線：精神　焦糖長虛線：心情　可可短虛線：期待（依紀錄日期排序）</small>`:'<p class="muted">開始每日紀錄後顯示趨勢。</p>';let top=groups.find(g=>g.n>=2);let advice=[];if(daily.length<7)advice.push('每日紀錄未滿七筆，先累積資料，不急著判斷。');if(acts.length<3)advice.push('活動紀錄不足三筆，先做小實驗。');if(en!==null&&en<4)advice.push('平均能量偏低：先降低任務量、照顧睡眠與休息。');if(interest!==null&&interest<4&&daily.length>=7)advice.push('生活期待偏低：觀察是否連原本喜歡的活動也失去吸引力；若持續兩週以上或影響生活，考慮尋求專業評估。');if(top)advice.push(`${top.cat} 的持續動力相對較高（${top.n} 筆），可作為下一個兩週實驗的候選方向。`);else advice.push('每種活動至少做兩次，再比較持續動力。');return `<section class="card"><h2>${day()>=30?'30 天回顧':'階段性分析'}</h2><p class="muted">從開始日期至今天 · ${daily.length} 日紀錄 · ${acts.length} 次活動</p><div class="row">${[['精神',en],['心情',mood],['期待',interest]].map(([k,v])=>`<div><small>${k}</small><div class="big">${fmt(v)}</div></div>`).join('')}</div>${trend}</section><section class="card"><h2>不同活動的動力比較</h2><p class="muted">持續動力＝解決困難與隔天想繼續兩項平均。</p>${groups.map(g=>`<div class="entry"><div class="row"><strong>${g.cat}</strong><small>${g.n} 次</small></div><small>整體 ${fmt(g.mean)} / 10</small><div class="bar"><i style="width:${g.mean*10}%"></i></div><small>持續動力 ${fmt(g.persist)} / 10</small><div class="bar"><i style="width:${g.persist*10}%"></i></div></div>`).join('')||'<p class="muted">尚無活動評分</p>'}</section><section class="card"><h2>下一步建議</h2>${advice.map(a=>`<p>• ${esc(a)}</p>`).join('')}<p class="notice">本頁以簡單規則整理自評資料，不是心理量表、診斷或 AI 分析。分數門檻只是觀察提示。</p><button onclick="report()">匯出完整分析紀錄（文字）</button></section>`}function download(name,content,type){let url=URL.createObjectURL(new Blob([content],{type}));let a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}function exportData(){download('方向練習-'+today()+'.json',JSON.stringify(state,null,2),'application/json')}function report(){let txt='請分析我的職涯探索實驗，區分觀察與推測，找出能量、期待、活動動力、阻力的關聯，提出下一個兩週實驗。\n'+JSON.stringify(state,(key,value)=>key==='highPhoto'||key==='lowPhoto'?undefined:value,2);download('探索分析-'+today()+'.txt',txt,'text/plain;charset=utf-8')}function importData(input){let f=input.files[0];if(!f)return;f.text().then(t=>{let x=JSON.parse(t);let date=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&!isNaN(Date.parse(v));let num=v=>Number.isInteger(v)&&v>=0&&v<=10;let str=v=>typeof v==='string';if(!date(x.start)||!x.tasks||typeof x.tasks!=='object'||!Array.isArray(x.daily)||!Array.isArray(x.activities)||!x.daily.every(d=>date(d.date)&&['energy','mood','interest'].every(k=>num(d[k]))&&['high','low','note'].every(k=>str(d[k]))&&['highPhoto','lowPhoto'].every(k=>d[k]===undefined||isDailyPhoto(d[k])))||!x.activities.every(a=>date(a.date)&&str(a.name)&&/^\d+$/.test(a.id)&&C.includes(a.cat)&&str(a.note)&&Array.isArray(a.scores)&&a.scores.length===5&&a.scores.every(num)))throw Error();if(confirm('匯入將取代現有紀錄，確定繼續？')){if(save(x)){state=x;render()}}}).catch(()=>alert('無法讀取此備份，請確認格式。')).finally(()=>{
   input.value = '';
   applyReadyUpdate();
 })}
@@ -49,10 +255,12 @@ let updateReady = false;
 let reloading = false;
 
 function editableFields() {
-  return JSON.stringify(Array.from(
+  const values = Array.from(
     $('view').querySelectorAll('input:not([type=checkbox]):not([type=file]), select, textarea'),
-    field => field.value
-  ));
+    field => field.type === 'radio' ? field.checked : field.value
+  );
+  const photos = DAILY_MOMENTS.map(([id]) => $(id + 'Photo')?.getAttribute('src'));
+  return JSON.stringify([values, photos]);
 }
 
 function rememberSavedFields() {
@@ -62,7 +270,7 @@ function rememberSavedFields() {
 
 function applyReadyUpdate() {
   if (!updateReady || reloading || document.visibilityState !== 'visible') return;
-  if (savedFields !== editableFields() || $('file')?.files.length) {
+  if (savedFields !== editableFields() || $('file')?.files.length || dailyPhotoPending()) {
     $('update-status').textContent = '新版已就緒。儲存或完成目前的操作後，會自動更新。';
     $('update-status').hidden = false;
     return;

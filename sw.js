@@ -1,4 +1,4 @@
-const CACHE = 'direction-v6';
+const CACHE = 'direction-v7';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png?v=4', './icon-512.png?v=4'];
 
 self.addEventListener('install', event => {
