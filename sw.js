@@ -1,4 +1,4 @@
-const CACHE = 'direction-v8';
+const CACHE = 'direction-v9';
 const ASSETS = ['./', './index.html', './drive-backup.js', './manifest.webmanifest', './icon-192.png?v=4', './icon-512.png?v=4'];
 
 self.addEventListener('install', event => {
