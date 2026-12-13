@@ -1,5 +1,5 @@
-const CACHE = 'direction-v7';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-192.png?v=4', './icon-512.png?v=4'];
+const CACHE = 'direction-v8';
+const ASSETS = ['./', './index.html', './drive-backup.js', './manifest.webmanifest', './icon-192.png?v=4', './icon-512.png?v=4'];
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -33,3 +33,4 @@ self.addEventListener('fetch', event => {
     return await cache.match(request) || (navigation && await cache.match('./index.html')) || Response.error();
   })());
 });
+
